@@ -33,7 +33,7 @@ BORDER = 4
 SCALE = 20
 
 
-def knock_out_background(path: Path) -> Image.Image:
+def knock_out_background(path: Path, *, crop: bool) -> Image.Image:
     source = Image.open(path).convert("RGBA")
     for point in (
         (0, 0),
@@ -42,6 +42,8 @@ def knock_out_background(path: Path) -> Image.Image:
         (source.width - 1, source.height - 1),
     ):
         ImageDraw.floodfill(source, point, (0, 0, 0, 0), thresh=28)
+    if not crop:
+        return source
     bbox = source.getbbox()
     if bbox is None:
         raise SystemExit(f"No artwork left in {path}")
@@ -49,7 +51,7 @@ def knock_out_background(path: Path) -> Image.Image:
 
 
 def knock_out_logo() -> None:
-    knock_out_background(ROOT / "assets" / "images" / "dirigo-logo-white-min.png").save(MARK)
+    knock_out_background(ROOT / "assets" / "images" / "dirigo-logo-white-min.png", crop=False).save(MARK)
 
 
 def build_logo_qr() -> None:
@@ -72,7 +74,7 @@ def build_logo_qr() -> None:
             y = (row + BORDER) * SCALE
             draw.rectangle((x, y, x + SCALE - 1, y + SCALE - 1), fill=NAVY)
 
-    logo = knock_out_background(ROOT / "assets" / "images" / "dirigo-logo.png")
+    logo = knock_out_background(ROOT / "assets" / "images" / "dirigo-logo.png", crop=True)
     window = CLEAR_MODULES * SCALE
     pad = SCALE
     left = (origin + BORDER) * SCALE
