@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Dirigo season of giving</title>
+  <style>
+    @font-face {
+      font-family: Manrope;
+      src: url("../assets/fonts/manrope-latin.woff2") format("woff2");
+      font-weight: 400 700;
+      font-style: normal;
+    }
+
+    @font-face {
+      font-family: "Mandrel Ext";
+      src: url("../assets/Mandrel-ExtBlaIt.woff2") format("woff2");
+      font-weight: 700;
+      font-style: italic;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      width: 1080px;
+      height: 1350px;
+      overflow: hidden;
+      background: #001a40;
+    }
+
+    .poster {
+      position: relative;
+      width: 1080px;
+      height: 1350px;
+      overflow: hidden;
+      color: #fff;
+      background:
+        radial-gradient(900px 520px at 50% 0%, rgba(0, 87, 184, 0.45), transparent 70%),
+        radial-gradient(700px 480px at 110% 100%, rgba(0, 47, 108, 0.9), transparent 60%),
+        #001a40;
+      font-family: Manrope, ui-sans-serif, sans-serif;
+    }
+
+    .snow, .snow-far {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .snow {
+      background-image:
+        radial-gradient(circle at 7% 6%, #fff 0 1.6px, transparent 1.8px),
+        radial-gradient(circle at 16% 12%, #fff 0 1.1px, transparent 1.4px),
+        radial-gradient(circle at 28% 4%, #fff 0 2px, transparent 2.3px),
+        radial-gradient(circle at 78% 5%, #fff 0 1.7px, transparent 2px),
+        radial-gradient(circle at 86% 13%, #fff 0 1px, transparent 1.3px),
+        radial-gradient(circle at 93% 7%, #fff 0 2.1px, transparent 2.4px),
+        radial-gradient(circle at 5% 22%, #fff 0 1.2px, transparent 1.5px),
+        radial-gradient(circle at 96% 24%, #fff 0 1.5px, transparent 1.8px),
+        radial-gradient(circle at 11% 34%, #fff 0 1px, transparent 1.3px),
+        radial-gradient(circle at 91% 38%, #fff 0 1.4px, transparent 1.7px),
+        radial-gradient(circle at 4% 70%, #fff 0 1.3px, transparent 1.6px),
+        radial-gradient(circle at 14% 84%, #fff 0 2px, transparent 2.3px),
+        radial-gradient(circle at 24% 94%, #fff 0 1.1px, transparent 1.4px),
+        radial-gradient(circle at 82% 90%, #fff 0 1.6px, transparent 1.9px),
+        radial-gradient(circle at 92% 78%, #fff 0 1.2px, transparent 1.5px),
+        radial-gradient(circle at 68% 96%, #fff 0 1.9px, transparent 2.2px),
+        radial-gradient(circle at 38% 97%, #fff 0 1px, transparent 1.3px),
+        radial-gradient(circle at 54% 95%, #fff 0 1.4px, transparent 1.7px);
+      opacity: 0.9;
+    }
+
+    .snow-far {
+      background-image:
+        radial-gradient(circle at 14% 18%, rgba(255,255,255,.7) 0 1px, transparent 1.2px),
+        radial-gradient(circle at 52% 4%, rgba(255,255,255,.65) 0 1px, transparent 1.2px),
+        radial-gradient(circle at 37% 16%, rgba(255,255,255,.55) 0 1px, transparent 1.2px),
+        radial-gradient(circle at 69% 20%, rgba(255,255,255,.6) 0 1px, transparent 1.2px),
+        radial-gradient(circle at 25% 8%, rgba(255,255,255,.5) 0 1px, transparent 1.2px),
+        radial-gradient(circle at 81% 4%, rgba(255,255,255,.55) 0 1px, transparent 1.2px),
+        radial-gradient(circle at 9% 94%, rgba(255,255,255,.6) 0 1px, transparent 1.2px),
+        radial-gradient(circle at 48% 92%, rgba(255,255,255,.5) 0 1px, transparent 1.2px),
+        radial-gradient(circle at 63% 84%, rgba(255,255,255,.55) 0 1px, transparent 1.2px),
+        radial-gradient(circle at 93% 94%, rgba(255,255,255,.65) 0 1px, transparent 1.2px);
+      opacity: 0.8;
+    }
+
+    .ribbon {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 14px;
+      background: #ca1824;
+      z-index: 2;
+    }
+
+    .ribbon-top { top: 0; }
+    .ribbon-bottom { bottom: 0; }
+
+    .content {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      /* Keep the mark and the ask inside the center square Instagram uses for the grid. */
+      padding: 140px 64px 70px;
+    }
+
+    .content > * {
+      flex-shrink: 0;
+    }
+
+    .mark {
+      width: 104px;
+      height: auto;
+    }
+
+    .eyebrow {
+      margin: 16px 0 0;
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 12px 0 0;
+      padding-bottom: 4px;
+      font-family: "Mandrel Ext", Impact, sans-serif;
+      font-style: italic;
+      font-weight: 700;
+      font-size: 102px;
+      line-height: 0.88;
+      letter-spacing: -0.03em;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    h1 span {
+      display: block;
+    }
+
+    .rule {
+      width: 196px;
+      height: 7px;
+      min-height: 7px;
+      margin: 20px 0 0;
+      background: #ca1824;
+    }
+
+    .deck {
+      margin: 16px 0 0;
+      max-width: 680px;
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 28px;
+      font-weight: 500;
+      line-height: 1.35;
+      text-align: center;
+    }
+
+    .card {
+      margin-top: 18px;
+      width: 504px;
+      padding: 24px 24px 18px;
+      background: #fff;
+      border-radius: 18px;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.28);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .qr {
+      width: 416px;
+      height: 416px;
+      display: block;
+      /* Extra quiet zone lives in the white card padding. */
+      image-rendering: -webkit-optimize-contrast;
+      image-rendering: crisp-edges;
+    }
+
+    .scan {
+      margin: 16px 0 0;
+      color: #001a40;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+
+    .handle {
+      margin: 18px 0 0;
+      font-size: 40px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+
+    .where {
+      margin: 6px 0 0;
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    footer {
+      margin-top: 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    footer .dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #ca1824;
+    }
+  </style>
+</head>
+<body>
+  <article class="poster">
+    <div class="snow"></div>
+    <div class="snow-far"></div>
+    <div class="ribbon ribbon-top"></div>
+    <div class="ribbon ribbon-bottom"></div>
+    <div class="content">
+      <img class="mark" src="dirigo-mark.png" alt="">
+      <p class="eyebrow">Holiday donations</p>
+      <h1>
+        <span>Season</span>
+        <span>of giving</span>
+      </h1>
+      <div class="rule"></div>
+      <p class="deck">A little holiday goodwill for the club.</p>
+      <section class="card">
+        <img class="qr" src="../assets/images/dirigo-racing-venmo-qr.svg" alt="Venmo QR code for Dirigo Racing">
+        <p class="scan">Scan to donate</p>
+      </section>
+      <p class="handle">@Dirigo-Racing</p>
+      <p class="where">On Venmo</p>
+      <footer>
+        <span>Since 2002</span>
+        <span class="dot"></span>
+        <span>@dirigorc</span>
+      </footer>
+    </div>
+  </article>
+</body>
+</html>
