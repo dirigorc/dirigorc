@@ -2,8 +2,9 @@
 """Render the season-of-giving Instagram flyer and confirm the Venmo QR still scans.
 
 Needs Pillow, OpenCV, and segno (`pip install segno`). The code is a new
-error-correction-H symbol for the same Venmo profile, with the Dirigo mark
-in a module-aligned window at the center.
+error-correction-H symbol for the same Venmo profile. The Maine mark and pine
+are drawn with the code's own squares, below the timing pattern, inside the
+correction budget.
 """
 
 from __future__ import annotations
@@ -25,12 +26,35 @@ OUT = ROOT / "assets" / "images" / "season-of-giving-instagram.png"
 EXPECTED = "https://venmo.com/u/Dirigo-Racing"
 WIDTH = 1080
 HEIGHT = 1350
-NAVY = (0, 26, 64, 255)
-# Version 4-H is 33 modules. A 13-module window sits between the finders
-# and the alignment pattern, and still leaves the symbol decodable.
-CLEAR_MODULES = 13
+NAVY = (0, 26, 64)
+# Version 6-H is 41 modules and has no alignment pattern in the middle,
+# so the mark can sit in open data modules. "#" is a light square (the pine),
+# "M" is a dark square (the state), "." is left as the real code.
+MODULE_MARK = (
+    ".......MM........",
+    "......MMMMMMM....",
+    ".....MMMMMMMMM...",
+    "....MMMM#MMMMM...",
+    "....MMM###MMMM...",
+    "....MMMM#MMMMM...",
+    "....MM#####MMM...",
+    "....MMMM#MMMMM...",
+    "...MM#######MM...",
+    "...MMMM#MMMMMM...",
+    "..MMM#######MMM..",
+    ".MMMMMMMMMMMMMM..",
+    "MMMMMMMMMMMMMMM..",
+    "MMMMMMMMMMMMMM...",
+    "MMMMMMMMMMMMM....",
+    "MMMMMMMMMMM......",
+    "MMMMMMMMM........",
+    "MMMMMMM..........",
+    "MMMMM............",
+    "MMMM.............",
+)
 BORDER = 4
-SCALE = 20
+SCALE = 18
+MASK = 4
 
 
 def knock_out_background(path: Path, *, crop: bool) -> Image.Image:
@@ -54,37 +78,78 @@ def knock_out_logo() -> None:
     knock_out_background(ROOT / "assets" / "images" / "dirigo-logo-white-min.png", crop=False).save(MARK)
 
 
+def function_modules(modules: int) -> set[tuple[int, int]]:
+    protected: set[tuple[int, int]] = set()
+
+    def cover(row: int, col: int, height: int, width: int) -> None:
+        for y in range(row, row + height):
+            for x in range(col, col + width):
+                protected.add((y, x))
+
+    cover(0, 0, 8, 8)
+    cover(0, modules - 8, 8, 8)
+    cover(modules - 8, 0, 8, 8)
+    for index in range(8, modules - 8):
+        protected.add((6, index))
+        protected.add((index, 6))
+    # Version 6 alignment centers. Skip the three that sit on the finders.
+    for row in (6, 34):
+        for col in (6, 34):
+            if (row < 9 and col < 9) or (row < 9 and col > modules - 10) or (row > modules - 10 and col < 9):
+                continue
+            cover(row - 2, col - 2, 5, 5)
+    for index in range(9):
+        protected.add((8, index))
+        protected.add((index, 8))
+    for index in range(modules - 8, modules):
+        protected.add((8, index))
+        protected.add((index, 8))
+    protected.add((modules - 8, 8))
+    return protected
+
+
 def build_logo_qr() -> None:
-    symbol = segno.make(EXPECTED, error="h")
-    matrix = symbol.matrix
+    symbol = segno.make(EXPECTED, error="h", version=6, mask=MASK)
+    matrix = [list(map(int, row)) for row in symbol.matrix]
     modules = len(matrix)
-    if modules != 33:
-        raise SystemExit(f"Expected a 33-module symbol, got {modules}")
+    if modules != 41:
+        raise SystemExit(f"Expected a 41-module symbol, got {modules}")
+    protected = function_modules(modules)
+    mark_width = len(MODULE_MARK[0])
+    if any(len(row) != mark_width for row in MODULE_MARK):
+        raise SystemExit("The module mark is not rectangular")
+    top = 9
+    left = (modules - mark_width) // 2
+    placed: dict[tuple[int, int], str] = {}
+    for y, row in enumerate(MODULE_MARK):
+        for x, cell in enumerate(row):
+            placed[(top + y, left + x)] = cell
+    for (row, col), cell in placed.items():
+        if cell == "." or (row, col) in protected:
+            continue
+        matrix[row][col] = 0 if cell == "#" else 1
+    for (row, col), cell in placed.items():
+        if cell == ".":
+            continue
+        for y in range(row - 1, row + 2):
+            for x in range(col - 1, col + 2):
+                if placed.get((y, x), ".") != ".":
+                    continue
+                if (y, x) in protected or not (0 <= y < modules and 0 <= x < modules):
+                    continue
+                matrix[y][x] = 0
+
     canvas = modules + BORDER * 2
-    image = Image.new("RGBA", (canvas * SCALE, canvas * SCALE), (255, 255, 255, 255))
+    image = Image.new("RGB", (canvas * SCALE, canvas * SCALE), (255, 255, 255))
     draw = ImageDraw.Draw(image)
-    origin = (modules - CLEAR_MODULES) // 2
     for row, cells in enumerate(matrix):
         for col, dark in enumerate(cells):
             if not dark:
                 continue
-            if origin <= row < origin + CLEAR_MODULES and origin <= col < origin + CLEAR_MODULES:
-                continue
             x = (col + BORDER) * SCALE
             y = (row + BORDER) * SCALE
             draw.rectangle((x, y, x + SCALE - 1, y + SCALE - 1), fill=NAVY)
-
-    logo = knock_out_background(ROOT / "assets" / "images" / "dirigo-logo.png", crop=True)
-    window = CLEAR_MODULES * SCALE
-    pad = SCALE
-    left = (origin + BORDER) * SCALE
-    top = (origin + BORDER) * SCALE
-    avail = window - pad * 2
-    fitted = min(avail / logo.width, avail / logo.height)
-    size = (max(1, int(logo.width * fitted)), max(1, int(logo.height * fitted)))
-    logo = logo.resize(size, Image.Resampling.LANCZOS)
-    image.paste(logo, (left + (window - size[0]) // 2, top + (window - size[1]) // 2), logo)
-    image.convert("RGB").save(LOGO_QR, "PNG")
+    image.save(LOGO_QR, "PNG")
 
 
 def render() -> None:
