@@ -1,4 +1,4 @@
-.PHONY: build serve image-dimensions
+.PHONY: build serve image-dimensions a11y
 
 build: image-dimensions
 	bundle exec jekyll build
@@ -8,3 +8,7 @@ serve: image-dimensions
 
 image-dimensions:
 	ruby scripts/generate_image_dimensions.rb
+
+a11y:
+	bundle exec jekyll build
+	node scripts/verify-a11y.mjs

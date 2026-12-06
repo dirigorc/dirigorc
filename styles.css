@@ -86,8 +86,15 @@ a {
   background: var(--ink);
 }
 
-.skip-link:focus {
+.skip-link:focus,
+.skip-link:focus-visible {
   top: 1rem;
+  outline: 2px solid var(--paper);
+  outline-offset: 2px;
+}
+
+main:focus {
+  outline: none;
 }
 
 .site-header {
@@ -914,6 +921,11 @@ a {
   color: var(--dirigo-blue);
 }
 
+.search-toggle:focus-visible {
+  outline: 2px solid var(--dirigo-blue);
+  outline-offset: 3px;
+}
+
 .updates-archive .section-header h1 {
   font-family: var(--font-display);
   font-style: italic;
@@ -1135,18 +1147,36 @@ a {
   cursor: zoom-in;
 }
 
+.activity-image:focus-visible,
+.activity-image-row img:focus-visible,
+.activity-feature img:focus-visible {
+  outline: 2px solid var(--dirigo-blue);
+  outline-offset: 3px;
+}
+
 .image-lightbox {
   position: fixed;
   inset: 0;
   z-index: 120;
   display: none;
   place-items: center;
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
   padding: clamp(1rem, 4vw, 2.5rem);
+  color: var(--paper);
   background: rgba(5, 7, 10, 0.9);
+  border: 0;
 }
 
-.image-lightbox.is-open {
+.image-lightbox[open] {
   display: grid;
+}
+
+.image-lightbox::backdrop {
+  background: transparent;
 }
 
 .image-lightbox img {
@@ -1572,6 +1602,11 @@ body.has-lightbox {
   background: transparent;
   border: 0;
   cursor: pointer;
+}
+
+.search-clear:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
 }
 
 .search-results[hidden],
@@ -2723,6 +2758,20 @@ a:focus-visible {
   outline-color: var(--paper);
 }
 
+a[target="_blank"]::after {
+  content: " (opens in a new window)";
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -2733,7 +2782,10 @@ a:focus-visible {
   .footer-links .social-link:hover,
   .footer-links .social-link:active,
   .partner-photo:hover>img,
-  .partner-photo:focus-visible>img {
+  .partner-photo:focus-visible>img,
+  .image-lightbox-close:hover,
+  .image-lightbox-close:focus-visible,
+  .image-lightbox-close:active {
     transform: none;
   }
 }

@@ -20,7 +20,7 @@
 {% endif %}
 <article class="calendar-event" id="{{ event_anchor }}">
   {% if event_href != "" %}
-  <a class="calendar-date-link" href="{{ event_href }}" {% if event_href_external %}target="_blank" rel="noopener noreferrer"{% endif %} aria-label="{{ event.title }} on {{ occurrence_date | date: '%B %-d, %Y' }}">
+  <a class="calendar-date-link" href="{{ event_href }}" {% if event_href_external %}target="_blank" rel="noopener noreferrer"{% endif %} aria-label="{{ event.title }} on {{ occurrence_date | date: '%B %-d, %Y' }}{% if event_href_external %} (opens in a new window){% endif %}">
     <time class="calendar-date" datetime="{{ occurrence_anchor_date }}">
       <span>{{ occurrence_date | date: "%b" }}</span>
       <strong>{{ occurrence_date | date: "%-d" }}</strong>

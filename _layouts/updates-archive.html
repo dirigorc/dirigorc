@@ -15,7 +15,7 @@ og_image_height=4000
 
   {% include site-header.html current='updates' %}
 
-  <main id="main">
+  <main id="main" tabindex="-1">
     <section class="section pattern-news updates-archive">
       <div class="section-header">
         <div>
@@ -52,8 +52,8 @@ og_image_height=4000
             <button class="button button-primary" type="submit">Search</button>
           </div>
         </form>
-        <div class="search-tools" aria-live="polite">
-          <p id="search-count">Type at least two characters to search all updates.</p>
+        <div class="search-tools">
+          <p id="search-count" role="status">Type at least two characters to search all updates.</p>
           <button class="text-link search-clear" type="button" hidden>Clear search</button>
         </div>
       </div>
@@ -92,7 +92,7 @@ og_image_height=4000
         {% endif %}
       </div>
 
-      <div id="search-results" class="activity-list search-results" hidden></div>
+      <div id="search-results" class="activity-list search-results" hidden role="region" aria-label="Search results"></div>
     </section>
   </main>
 

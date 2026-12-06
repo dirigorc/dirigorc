@@ -8,11 +8,13 @@ exclude:
   - .bundle/
   - .jekyll-cache/
   - .sass-cache/
+  - ARENA_RATIONALE.md
   - dirigo-email-ingest/
   - Gemfile
   - Gemfile.lock
   - gemfiles/
   - node_modules/
+  - scripts/
   - vendor/bundle/
   - vendor/cache/
   - vendor/gems/

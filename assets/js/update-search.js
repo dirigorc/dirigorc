@@ -323,6 +323,22 @@
     toggle.focus();
   });
 
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || panel.hidden) {
+      return;
+    }
+
+    if (state.query) {
+      runSearch("", { focus: true });
+      input.focus();
+      return;
+    }
+
+    hideSearch();
+    toggle.focus();
+  });
+
+
   const params = new URLSearchParams(window.location.search);
   if (params.has("q")) {
     const initialQuery = params.get("q") || "";
