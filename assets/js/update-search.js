@@ -209,6 +209,10 @@
     resultsRoot.hidden = false;
   };
 
+  const setResultsBusy = (busy) => {
+    resultsRoot.setAttribute("aria-busy", busy ? "true" : "false");
+  };
+
   const loadIndex = async () => {
     if (state.indexLoaded) {
       return;
@@ -228,6 +232,7 @@
     state.query = query.trim();
     input.value = state.query;
     clearButton.hidden = !state.query;
+    setResultsBusy(false);
 
     if (updateUrl) {
       setUrlQuery(state.query);
@@ -252,11 +257,13 @@
       return;
     }
 
+    setResultsBusy(true);
     count.textContent = "Searching...";
 
     try {
       await loadIndex();
     } catch (error) {
+      setResultsBusy(false);
       showResultsView();
       count.textContent = "Search is temporarily unavailable.";
       resultsRoot.innerHTML = `
@@ -274,6 +281,7 @@
       .filter((match) => match.score > 0)
       .sort((a, b) => b.score - a.score || new Date(b.update.date) - new Date(a.update.date));
 
+    setResultsBusy(false);
     showResultsView();
     count.textContent = matches.length === 1
       ? "1 update found."
