@@ -90,6 +90,23 @@ a {
   top: 1rem;
 }
 
+#main:focus {
+  outline: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 .site-header {
   position: sticky;
   top: 0;
@@ -843,6 +860,11 @@ a {
   transform: scale(1.015);
 }
 
+.partner-photo:focus-visible {
+  outline: 2px solid var(--dirigo-blue);
+  outline-offset: -4px;
+}
+
 .partner-inline-logo {
   display: block;
   width: min(100%, 15rem);
@@ -912,6 +934,11 @@ a {
 .search-toggle:hover,
 .search-toggle:focus-visible {
   color: var(--dirigo-blue);
+}
+
+.search-toggle:focus-visible {
+  outline: 2px solid var(--dirigo-blue);
+  outline-offset: 3px;
 }
 
 .updates-archive .section-header h1 {
@@ -1133,6 +1160,13 @@ a {
 .activity-image-row img,
 .activity-feature img {
   cursor: zoom-in;
+}
+
+.activity-image:focus-visible,
+.activity-image-row img:focus-visible,
+.activity-feature img:focus-visible {
+  outline: 2px solid var(--dirigo-blue);
+  outline-offset: 3px;
 }
 
 .image-lightbox {
@@ -2728,12 +2762,24 @@ a:focus-visible {
     scroll-behavior: auto;
   }
 
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
   .button:hover,
   .button:active,
   .footer-links .social-link:hover,
   .footer-links .social-link:active,
+  .footer-links .social-link:focus-visible,
   .partner-photo:hover>img,
-  .partner-photo:focus-visible>img {
+  .partner-photo:focus-visible>img,
+  .image-lightbox-close:hover,
+  .image-lightbox-close:focus-visible {
     transform: none;
   }
 }

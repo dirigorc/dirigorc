@@ -9,11 +9,17 @@
   const defaultView = document.querySelector(".updates-default-view");
   const resultsRoot = document.querySelector("#search-results");
   const count = document.querySelector("#search-count");
+  const status = document.querySelector("#search-status");
   const clearButton = document.querySelector(".search-clear");
 
-  if (!toggle || !panel || !form || !input || !defaultView || !resultsRoot || !count || !clearButton) {
+  if (!toggle || !panel || !form || !input || !defaultView || !resultsRoot || !count || !status || !clearButton) {
     return;
   }
+
+  const setStatus = (message) => {
+    count.textContent = message;
+    status.textContent = message;
+  };
 
   const state = {
     updates: [],
@@ -234,7 +240,7 @@
     }
 
     if (!state.query) {
-      count.textContent = "Type at least two characters to search all updates.";
+      setStatus("Type at least two characters to search all updates.");
       showDefaultView();
       if (!focus) {
         hideSearch();
@@ -246,19 +252,19 @@
 
     const normalizedQuery = normalize(state.query);
     if (normalizedQuery.length < MIN_QUERY_LENGTH) {
-      count.textContent = "Type at least two characters to search.";
+      setStatus("Type at least two characters to search.");
       showResultsView();
       resultsRoot.innerHTML = "";
       return;
     }
 
-    count.textContent = "Searching...";
+    setStatus("Searching...");
 
     try {
       await loadIndex();
     } catch (error) {
       showResultsView();
-      count.textContent = "Search is temporarily unavailable.";
+      setStatus("Search is temporarily unavailable.");
       resultsRoot.innerHTML = `
         <article class="search-empty">
           <h2>Search index could not load.</h2>
@@ -275,9 +281,9 @@
       .sort((a, b) => b.score - a.score || new Date(b.update.date) - new Date(a.update.date));
 
     showResultsView();
-    count.textContent = matches.length === 1
+    setStatus(matches.length === 1
       ? "1 update found."
-      : `${matches.length} updates found.`;
+      : `${matches.length} updates found.`);
 
     if (!matches.length) {
       resultsRoot.innerHTML = `
