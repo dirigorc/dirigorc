@@ -19,7 +19,7 @@ og_image_height=1249
 
   {% include site-header.html current='calendar' %}
 
-  <main id="main">
+  <main id="main" tabindex="-1">
     {% assign events = site.events | sort: "date" %}
     {% assign today_seconds = site.time | date: "%s" | plus: 0 %}
     {% assign upcoming_count = 0 %}

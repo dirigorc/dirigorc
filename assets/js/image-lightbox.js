@@ -2,9 +2,9 @@
     const imageSelector = ".activity-image, .activity-image-row img, .activity-feature img";
 
     const createLightbox = () => {
-        const root = document.createElement("div");
+        const root = document.createElement("dialog");
         root.className = "image-lightbox";
-        root.setAttribute("aria-hidden", "true");
+        root.setAttribute("aria-labelledby", "image-lightbox-caption");
 
         const closeButton = document.createElement("button");
         closeButton.className = "image-lightbox-close";
@@ -20,11 +20,10 @@
         image.alt = "";
 
         const caption = document.createElement("p");
+        caption.id = "image-lightbox-caption";
 
-        root.appendChild(closeButton);
-        root.appendChild(image);
-        root.appendChild(caption);
-        document.body.appendChild(root);
+        root.append(closeButton, image, caption);
+        document.body.append(root);
 
         return { root, closeButton, image, caption };
     };
@@ -38,23 +37,30 @@
         const lightbox = createLightbox();
 
         const open = (sourceImage) => {
+            const label = sourceImage.alt || "Expanded image";
             lightbox.image.src = sourceImage.currentSrc || sourceImage.src;
-            lightbox.image.alt = sourceImage.alt || "Expanded image";
-            lightbox.caption.textContent = sourceImage.alt || "";
-
-            lightbox.root.classList.add("is-open");
-            lightbox.root.setAttribute("aria-hidden", "false");
+            lightbox.image.alt = "";
+            lightbox.caption.textContent = label;
             document.body.classList.add("has-lightbox");
+            if (!lightbox.root.open) {
+                lightbox.root.showModal();
+            }
             lightbox.closeButton.focus();
         };
 
         const close = () => {
-            lightbox.root.classList.remove("is-open");
-            lightbox.root.setAttribute("aria-hidden", "true");
+            if (lightbox.root.open) {
+                lightbox.root.close();
+            }
+        };
+
+        lightbox.root.addEventListener("close", () => {
             lightbox.image.removeAttribute("src");
             lightbox.caption.textContent = "";
             document.body.classList.remove("has-lightbox");
-        };
+        });
+
+        let spaceTarget = null;
 
         images.forEach((imageEl) => {
             if (imageEl.closest("a")) {
@@ -63,16 +69,51 @@
 
             imageEl.setAttribute("tabindex", "0");
             imageEl.setAttribute("role", "button");
-            imageEl.setAttribute("aria-label", (imageEl.alt || "View image") + " (opens full size)");
+            imageEl.setAttribute("aria-haspopup", "dialog");
+            imageEl.setAttribute("aria-label", `${imageEl.alt || "View image"} (opens full size)`);
 
             imageEl.addEventListener("click", () => open(imageEl));
             imageEl.addEventListener("keydown", (event) => {
-                if (event.key === "Enter" || event.key === " ") {
+                if (event.key === "Enter") {
                     event.preventDefault();
                     open(imageEl);
+                    return;
+                }
+                if (event.key === " ") {
+                    event.preventDefault();
+                    spaceTarget = imageEl;
                 }
             });
+            imageEl.addEventListener("keyup", (event) => {
+                if (event.key !== " " || spaceTarget !== imageEl) {
+                    return;
+                }
+                event.preventDefault();
+                spaceTarget = null;
+                open(imageEl);
+            });
         });
+
+        const focusableSelector = "button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
+
+        const trapTab = (event) => {
+            if (event.key !== "Tab" || !lightbox.root.open) {
+                return;
+            }
+
+            const items = [...lightbox.root.querySelectorAll(focusableSelector)].filter((el) => el.getClientRects().length > 0);
+            const first = items[0] || lightbox.closeButton;
+            const last = items[items.length - 1] || lightbox.closeButton;
+            const active = document.activeElement;
+            const leavingForward = !event.shiftKey && (active === last || !lightbox.root.contains(active));
+            const leavingBackward = event.shiftKey && (active === first || !lightbox.root.contains(active));
+            if (!leavingForward && !leavingBackward) {
+                return;
+            }
+
+            event.preventDefault();
+            (leavingBackward ? last : first).focus();
+        };
 
         lightbox.closeButton.addEventListener("click", close);
 
@@ -81,12 +122,7 @@
                 close();
             }
         });
-
-        document.addEventListener("keydown", (event) => {
-            if (event.key === "Escape" && lightbox.root.classList.contains("is-open")) {
-                close();
-            }
-        });
+        lightbox.root.addEventListener("keydown", trapTab);
     };
 
     if (document.readyState === "loading") {

@@ -90,6 +90,23 @@ a {
   top: 1rem;
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+main:focus {
+  outline: 3px solid var(--dirigo-blue);
+  outline-offset: -3px;
+}
+
 .site-header {
   position: sticky;
   top: 0;
@@ -1141,11 +1158,18 @@ a {
   z-index: 120;
   display: none;
   place-items: center;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
   padding: clamp(1rem, 4vw, 2.5rem);
+  color: var(--paper);
   background: rgba(5, 7, 10, 0.9);
 }
 
-.image-lightbox.is-open {
+.image-lightbox[open] {
   display: grid;
 }
 
@@ -2713,7 +2737,8 @@ time,
   font-variant-numeric: tabular-nums;
 }
 
-a:focus-visible {
+a:focus-visible,
+button:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 3px;
 }
@@ -2728,12 +2753,22 @@ a:focus-visible {
     scroll-behavior: auto;
   }
 
+  .button,
+  .footer-links .social-link,
+  .partner-photo>img,
+  .image-lightbox-close {
+    transition: none;
+  }
+
   .button:hover,
   .button:active,
   .footer-links .social-link:hover,
+  .footer-links .social-link:focus-visible,
   .footer-links .social-link:active,
   .partner-photo:hover>img,
-  .partner-photo:focus-visible>img {
+  .partner-photo:focus-visible>img,
+  .image-lightbox-close:hover,
+  .image-lightbox-close:focus-visible {
     transform: none;
   }
 }
