@@ -1,6 +1,6 @@
 import { spawn, execFile } from "node:child_process";
 import { createServer } from "node:http";
-import { createReadStream, existsSync, mkdirSync, rmSync, statSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -153,12 +153,104 @@ const buildSite = async () => {
     });
 };
 
+const walkHtml = (root) => {
+    const files = [];
+    for (const entry of readdirSync(root, { withFileTypes: true })) {
+        const full = path.join(root, entry.name);
+        if (entry.isDirectory()) {
+            files.push(...walkHtml(full));
+            continue;
+        }
+        if (entry.isFile() && entry.name.endsWith(".html")) {
+            files.push(full);
+        }
+    }
+    return files;
+};
+
+const checkDocument = (label, html) => {
+    if (!/<html\b[^>]*\blang="en"/i.test(html)) {
+        throw new Error(`${label} is missing html lang="en"`);
+    }
+    if (!/<a\b[^>]*class="[^"]*skip-link[^"]*"[^>]*href="#main"/i.test(html)
+        && !/<a\b[^>]*href="#main"[^>]*class="[^"]*skip-link[^"]*"/i.test(html)) {
+        throw new Error(`${label} is missing a skip link to #main`);
+    }
+    if (!/<main\b[^>]*id="main"[^>]*tabindex="-1"/i.test(html)
+        && !/<main\b[^>]*tabindex="-1"[^>]*id="main"/i.test(html)) {
+        throw new Error(`${label} main#main is missing tabindex="-1"`);
+    }
+};
+
+const checkUpdatesMarkup = (html) => {
+    if (!/id="search-status"[^>]*role="status"|role="status"[^>]*id="search-status"/.test(html)) {
+        throw new Error("updates archive search status is missing role=status");
+    }
+    if (!/id="search-results"[^>]*role="region"|role="region"[^>]*id="search-results"/.test(html)) {
+        throw new Error("updates archive search results is missing role=region");
+    }
+};
+
+const expectThrow = (fn, label) => {
+    try {
+        fn();
+    } catch (error) {
+        return;
+    }
+    throw new Error(`expected ${label} to fail`);
+};
+
+const runStaticChecks = (check) => {
+    const keyPages = ["index.html", "join.html", "updates/index.html", "calendar/index.html"];
+    for (const page of keyPages) {
+        const html = readFileSync(path.join(siteRoot, page), "utf8");
+        checkDocument(page, html);
+        check(`${page} has skip link, lang, and main focus target`, true);
+    }
+
+    const updatesHtml = readFileSync(path.join(siteRoot, "updates/index.html"), "utf8");
+    checkUpdatesMarkup(updatesHtml);
+    check("updates archive exposes search status and results region", true);
+
+    let skipPages = 0;
+    for (const file of walkHtml(siteRoot)) {
+        const html = readFileSync(file, "utf8");
+        if (!html.includes("skip-link")) {
+            continue;
+        }
+        checkDocument(path.relative(siteRoot, file), html);
+        skipPages += 1;
+    }
+    check(`all ${skipPages} skip-link pages keep skip, lang, and main focus`, skipPages > 0);
+
+    const sample = readFileSync(path.join(siteRoot, "index.html"), "utf8");
+    expectThrow(() => checkDocument("index.html", sample.replace('tabindex="-1"', "")), "a missing main tabindex");
+    expectThrow(() => checkDocument("index.html", sample.replace('href="#main"', 'href="#content"')), "a broken skip href");
+    check("static skip checks reject a missing tabindex and a broken skip href", true);
+};
+
 const main = async () => {
     if (!process.argv.includes("--no-build")) {
         await buildSite();
     }
     if (!existsSync(path.join(siteRoot, "index.html"))) {
         throw new Error("Missing _site/index.html. Run without --no-build.");
+    }
+
+    const results = [];
+    const check = (name, ok, detail = "") => {
+        results.push({ name, ok });
+        const suffix = detail ? `: ${detail}` : "";
+        console.log(`${ok ? "PASS" : "FAIL"} ${name}${suffix}`);
+    };
+
+    try {
+        runStaticChecks(check);
+    } catch (error) {
+        check("static accessibility markup", false, error && error.message ? error.message : String(error));
+        console.log(`${results.filter((result) => result.ok).length} passed, ${results.filter((result) => !result.ok).length} failed`);
+        process.exitCode = 1;
+        return;
     }
 
     const { server, port: sitePort } = await startSite();
@@ -179,13 +271,6 @@ const main = async () => {
     chrome.stderr.on("data", (chunk) => {
         chromeLog = `${chromeLog}${chunk}`.slice(-4000);
     });
-
-    const results = [];
-    const check = (name, ok, detail = "") => {
-        results.push({ name, ok });
-        const suffix = detail ? `: ${detail}` : "";
-        console.log(`${ok ? "PASS" : "FAIL"} ${name}${suffix}`);
-    };
 
     try {
         const version = await waitForChrome(debugPort);
@@ -470,7 +555,8 @@ const main = async () => {
         })()`);
         const countMatch = /^(\d+) updates found\.$/.exec(search.count) || /^1 update found\.$/.exec(search.count);
         const announced = countMatch ? (countMatch[1] ? Number(countMatch[1]) : 1) : null;
-        const countAx = await axFor("#search-count");
+        const countAx = await axFor("#search-status");
+        const resultsAx = await axFor("#search-results");
         check(
             "updates search announces a status count",
             countAx?.role?.value === "status" && announced !== null && announced === search.cards && search.hidden === false,
@@ -479,9 +565,14 @@ const main = async () => {
         const live = countAx?.properties?.find((prop) => prop.name === "live")?.value?.value;
         const atomic = countAx?.properties?.find((prop) => prop.name === "atomic")?.value?.value;
         check(
-            "updates search status is a polite atomic live region",
+            "updates search status is a polite atomic live region outside the hidden panel",
             live === "polite" && atomic === true && search.count === countText,
             JSON.stringify({ live, atomic, countText, text: search.count }),
+        );
+        check(
+            "updates search results expose a named region",
+            resultsAx?.role?.value === "region" && /search results/i.test(resultsAx?.name?.value || ""),
+            JSON.stringify({ role: resultsAx?.role?.value, name: resultsAx?.name?.value }),
         );
         check(
             "updates search result links name the new tab",

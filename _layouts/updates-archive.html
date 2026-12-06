@@ -43,6 +43,8 @@ og_image_height=4000
         <a class="text-link" href="{{ '/updates/all/' | relative_url }}">Every update</a>
       </div>
 
+      <p id="search-status" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
+
       <div id="updates-search-panel" class="updates-search-panel" hidden>
         <form class="search-shell" role="search" action="{{ '/updates/' | relative_url }}" method="get">
           <label for="updates-search">Search updates</label>
@@ -54,7 +56,7 @@ og_image_height=4000
           </div>
         </form>
         <div class="search-tools">
-          <p id="search-count" role="status" aria-live="polite" aria-atomic="true">Type at least two characters to search all updates.</p>
+          <p id="search-count">Type at least two characters to search all updates.</p>
           <button class="text-link search-clear" type="button" hidden>Clear search</button>
         </div>
       </div>
@@ -93,7 +95,7 @@ og_image_height=4000
         {% endif %}
       </div>
 
-      <div id="search-results" class="activity-list search-results" hidden aria-label="Search results"></div>
+      <div id="search-results" class="activity-list search-results" role="region" aria-label="Search results" hidden></div>
     </section>
   </main>
 
