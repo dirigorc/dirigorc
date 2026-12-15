@@ -589,6 +589,14 @@ const main = async () => {
                 && document.activeElement.matches(".search-toggle") && before === status.textContent;
         })()`);
         check("clearing search ignores a late index response and restores focus", cleared);
+        const panelHidden = await evalValue(`document.querySelector("#updates-search-panel").hidden`);
+        const clearedStatus = await axFor("#search-status");
+        check(
+            "search status stays accessible after Clear search hides the panel",
+            panelHidden && clearedStatus?.ignored === false && clearedStatus.role?.value === "status",
+            JSON.stringify({ panelHidden, ignored: clearedStatus?.ignored, role: clearedStatus?.role?.value }),
+        );
+
         await goto("/updates/");
         await evalValue(`document.querySelector(".search-toggle").click()`);
         await evalValue(`(() => {
@@ -631,7 +639,7 @@ const main = async () => {
         const live = countAx?.properties?.find((prop) => prop.name === "live")?.value?.value;
         const atomic = countAx?.properties?.find((prop) => prop.name === "atomic")?.value?.value;
         check(
-            "updates search status is a polite atomic live region outside the hidden panel",
+            "updates search status is a polite atomic live region matching the visible count",
             live === "polite" && atomic === true && search.status === search.count,
             JSON.stringify({ live, atomic, status: search.status, text: search.count }),
         );
