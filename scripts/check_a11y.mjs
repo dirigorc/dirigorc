@@ -1,10 +1,12 @@
 import { spawn, execFile } from "node:child_process";
 import { createServer } from "node:http";
-import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { createReadStream, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import net from "node:net";
+import { once } from "node:events";
+import { tmpdir } from "node:os";
 
 const execFileAsync = promisify(execFile);
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -85,8 +87,14 @@ const startSite = () => new Promise((resolve) => {
 });
 
 const chromeBin = () => {
-    const candidates = [process.env.CHROME_PATH, "/usr/local/bin/google-chrome", "google-chrome"].filter(Boolean);
-    return candidates.find((candidate) => candidate.includes("/") ? existsSync(candidate) : true);
+    if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
+    const candidates = [
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/Applications/Chromium.app/Contents/MacOS/Chromium",
+        "/usr/bin/chromium",
+        "/usr/bin/chromium-browser",
+    ];
+    return candidates.find((candidate) => existsSync(candidate)) || "google-chrome";
 };
 
 const createClient = (ws) => {
@@ -256,8 +264,7 @@ const main = async () => {
     const { server, port: sitePort } = await startSite();
     const origin = `http://127.0.0.1:${sitePort}`;
     const debugPort = await freePort();
-    const profile = path.join("/tmp", `a11y-chrome-${process.pid}`);
-    mkdirSync(profile, { recursive: true });
+    const profile = mkdtempSync(path.join(tmpdir(), "a11y-chrome-"));
     const chrome = spawn(chromeBin(), [
         "--headless=new",
         "--no-sandbox",
@@ -273,6 +280,9 @@ const main = async () => {
     });
 
     try {
+        await once(chrome, "spawn").catch((error) => {
+            throw new Error("Cannot launch Chrome. Set CHROME_PATH to its executable.", { cause: error });
+        });
         const version = await waitForChrome(debugPort);
         const ws = new WebSocket(version.webSocketDebuggerUrl);
         await new Promise((resolve, reject) => {
@@ -521,11 +531,34 @@ const main = async () => {
         });
 
         await goto("/updates/");
+        // Enter keyboard modality after the pointer-driven backdrop test.
+        await press("Tab");
         const toggleOutline = await outlineOf(".search-toggle");
         check("updates search toggle has a focus outline", visibleOutline(toggleOutline), JSON.stringify(toggleOutline));
         await evalValue(`document.querySelector(".search-toggle").click()`);
         const expanded = await evalValue(`document.querySelector(".search-toggle").getAttribute("aria-expanded")`);
         check("updates search toggle expands the panel", expanded === "true");
+        const cleared = await evalValue(`(async () => {
+            const input = document.querySelector("#updates-search");
+            const results = document.querySelector("#search-results");
+            const originalFetch = window.fetch;
+            let finish;
+            window.fetch = () => new Promise(resolve => { finish = resolve; });
+            input.value = "pending";
+            input.form.requestSubmit();
+            window.fetch = originalFetch;
+            document.querySelector(".search-clear").click();
+            const status = document.querySelector("#search-status");
+            const before = status.textContent;
+            finish({ ok: true, json: async () => [] });
+            await new Promise(resolve => setTimeout(resolve, 0));
+            return results.hidden && results.getAttribute("aria-busy") === "false"
+                && !document.querySelector(".updates-default-view").hidden
+                && document.activeElement.matches(".search-toggle") && before === status.textContent;
+        })()`);
+        check("clearing search ignores a late index response and restores focus", cleared);
+        await goto("/updates/");
+        await evalValue(`document.querySelector(".search-toggle").click()`);
         await evalValue(`(() => {
             const input = document.querySelector("#updates-search");
             input.focus();
@@ -551,7 +584,8 @@ const main = async () => {
                 const name = (anchor.getAttribute("aria-label") || anchor.innerText || "").replace(/\\s+/g, " ").trim();
                 if (!/new tab/i.test(name)) bad.push(name.slice(0, 80));
             }
-            return { count, hidden: results.hidden, cards, linkCount: anchors.length, badCount: bad.length, bad: bad.slice(0, 3) };
+            const status = document.querySelector("#search-status").textContent.trim();
+            return { count, status, hidden: results.hidden, cards, linkCount: anchors.length, badCount: bad.length, bad: bad.slice(0, 3) };
         })()`);
         const countMatch = /^(\d+) updates found\.$/.exec(search.count) || /^1 update found\.$/.exec(search.count);
         const announced = countMatch ? (countMatch[1] ? Number(countMatch[1]) : 1) : null;
@@ -559,15 +593,15 @@ const main = async () => {
         const resultsAx = await axFor("#search-results");
         check(
             "updates search announces a status count",
-            countAx?.role?.value === "status" && announced !== null && announced === search.cards && search.hidden === false,
+            countAx?.role?.value === "status" && announced > 0 && announced === search.cards && search.hidden === false,
             JSON.stringify({ role: countAx?.role?.value, name: countAx?.name?.value, search }),
         );
         const live = countAx?.properties?.find((prop) => prop.name === "live")?.value?.value;
         const atomic = countAx?.properties?.find((prop) => prop.name === "atomic")?.value?.value;
         check(
             "updates search status is a polite atomic live region outside the hidden panel",
-            live === "polite" && atomic === true && search.count === countText,
-            JSON.stringify({ live, atomic, countText, text: search.count }),
+            live === "polite" && atomic === true && search.status === search.count,
+            JSON.stringify({ live, atomic, status: search.status, text: search.count }),
         );
         check(
             "updates search results expose a named region",
@@ -580,6 +614,23 @@ const main = async () => {
             JSON.stringify({ linkCount: search.linkCount, bad: search.bad }),
         );
 
+        const editable = await evalValue(`(async () => {
+            const input = document.querySelector("#updates-search");
+            const edit = async value => {
+                input.value = value;
+                input.dispatchEvent(new Event("input", { bubbles: true }));
+                await new Promise(resolve => setTimeout(resolve, 250));
+            };
+            await edit("Back ");
+            const preserved = input.value === "Back ";
+            await edit("");
+            return preserved && document.activeElement === input
+                && !document.querySelector("#updates-search-panel").hidden
+                && document.querySelector("#search-results").hidden
+                && !new URL(location.href).searchParams.has("q");
+        })()`);
+        check("editing preserves word spaces and deleting the query keeps input focus", editable);
+
         ws.close();
     } catch (error) {
         console.error(error && error.stack ? error.stack : error);
@@ -588,9 +639,13 @@ const main = async () => {
         }
         results.push({ name: "checker finished", ok: false });
     } finally {
-        chrome.kill("SIGKILL");
+        if (chrome.exitCode === null && chrome.signalCode === null && chrome.pid) {
+            const exited = once(chrome, "exit");
+            chrome.kill();
+            await exited;
+        }
         await new Promise((resolve) => server.close(resolve));
-        rmSync(profile, { recursive: true, force: true });
+        rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
     }
 
     const failed = results.filter((result) => !result.ok).length;

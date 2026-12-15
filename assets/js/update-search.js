@@ -23,7 +23,7 @@
 
   const state = {
     updates: [],
-    query: "",
+    revision: 0,
     indexLoaded: false,
   };
 
@@ -235,27 +235,26 @@
   };
 
   const runSearch = async (query, { updateUrl = true, focus = false } = {}) => {
-    state.query = query.trim();
-    input.value = state.query;
-    clearButton.hidden = !state.query;
+    window.clearTimeout(searchTimer);
+    const revision = ++state.revision;
+    query = query.trim();
+    clearButton.hidden = !query;
     setResultsBusy(false);
 
     if (updateUrl) {
-      setUrlQuery(state.query);
+      setUrlQuery(query);
     }
 
-    if (!state.query) {
+    if (!query) {
       setStatus("Type at least two characters to search all updates.");
       showDefaultView();
-      if (!focus) {
-        hideSearch();
-      }
+      if (focus) input.focus();
       return;
     }
 
     showSearch({ focus });
 
-    const normalizedQuery = normalize(state.query);
+    const normalizedQuery = normalize(query);
     if (normalizedQuery.length < MIN_QUERY_LENGTH) {
       setStatus("Type at least two characters to search.");
       showResultsView();
@@ -269,6 +268,7 @@
     try {
       await loadIndex();
     } catch (error) {
+      if (revision !== state.revision) return;
       setResultsBusy(false);
       showResultsView();
       setStatus("Search is temporarily unavailable.");
@@ -281,7 +281,8 @@
       return;
     }
 
-    const terms = tokenize(state.query);
+    if (revision !== state.revision) return;
+    const terms = tokenize(query);
     const matches = state.updates
       .map((update) => ({ update, score: scoreUpdate(update, terms, normalizedQuery) }))
       .filter((match) => match.score > 0)
@@ -306,25 +307,24 @@
     renderResults(matches, terms);
   };
 
-  const debounce = (callback, delay = 120) => {
-    let timeout;
-    return (...args) => {
-      window.clearTimeout(timeout);
-      timeout = window.setTimeout(() => callback(...args), delay);
-    };
-  };
+  let searchTimer;
 
   toggle.addEventListener("click", () => {
     if (panel.hidden) {
       showSearch();
-    } else if (!state.query) {
+    } else if (!input.value.trim()) {
       hideSearch();
     } else {
       input.focus();
     }
   });
 
-  input.addEventListener("input", debounce(() => runSearch(input.value)));
+  input.addEventListener("input", () => {
+    // Invalidate pending results immediately, even during the debounce delay.
+    state.revision++;
+    window.clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(() => runSearch(input.value), 120);
+  });
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -334,6 +334,7 @@
   clearButton.addEventListener("click", () => {
     input.value = "";
     runSearch("");
+    hideSearch();
     toggle.focus();
   });
 
@@ -341,6 +342,7 @@
   if (params.has("q")) {
     const initialQuery = params.get("q") || "";
     if (initialQuery) {
+      input.value = initialQuery;
       runSearch(initialQuery, { updateUrl: false, focus: false });
     } else {
       showSearch({ focus: false });
