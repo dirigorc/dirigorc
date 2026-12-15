@@ -295,10 +295,25 @@ Safety limits:
 - The PR action is restricted to that manifest instead of committing every changed file in the runner.
 - The workflow fails before opening a PR if the generated update exceeds 25 files or 2,000 added text lines.
 
+### Recover a staged submission
+
+The generator workflows keep the `automation/email-ingest-…` branch if no review PR was opened. Use the original run's **Fetch staged email payload** step to find its `INGEST_BRANCH` and `INGEST_PATH`. Check that the branch still exists and that no review PR already contains the submission before retrying.
+
+- **Transient failure or configuration fix:** Rerun the failed Actions run. It uses the original commit and event.
+- **Workflow or generator code fix:** After the fix lands on the default branch, send a fresh [repository dispatch](https://docs.github.com/en/rest/repos/repos#create-a-repository-dispatch-event) with the original event type (`race-report-email` or `calendar-event-email`) and `client_payload.ingest` set to the original branch and path. For a revision, also include the original `client_payload.correction` object so the replay targets the right draft. Do not copy an expired `discord_callback` or re-upload the submission.
+
+Staging branches in this public repository are not private storage. Clean up unrecoverable or abandoned submissions within seven days of triage (sooner if the payload should not remain public). Before deleting a branch, confirm its latest commit is the payload you triaged, no retry is running, and no recovery is planned. Delete only that staging branch, never a review PR branch. For example, with the reviewed branch and commit in `INGEST_BRANCH` and `INGEST_SHA`:
+
+```sh
+git push --force-with-lease="refs/heads/${INGEST_BRANCH}:${INGEST_SHA}" origin ":refs/heads/${INGEST_BRANCH}"
+```
+
+This removes the branch reference, not copies or commits already fetched from GitHub. Successful replays remove the staging branch automatically once a review PR exists.
+
 GitHub setup:
 
 1. Add repository secret `OPENAI_API_KEY`.
-2. Optionally set `OPENAI_MODEL` (default `gpt-6.1-terra`) and `OPENAI_FALLBACK_MODEL` (default `gpt-6.2-sol`). If OpenAI reports that the primary model is unavailable, the generator retries once with the fallback. If a run fails before opening a PR, its staging branch stays available: fix the failure and rerun the original Actions run without resubmitting the recap.
+2. Optionally set `OPENAI_MODEL` (default `gpt-6.1-terra`) and `OPENAI_FALLBACK_MODEL` (default `gpt-6.2-sol`). If OpenAI reports that the primary model is unavailable, the generator retries once with the fallback. See [Recover a staged submission](#recover-a-staged-submission) if the workflow does not open a PR.
 3. Optionally add repository variable `RACE_REPORT_PR_ASSIGNEE`; default is `crowjonah`.
 4. Optionally add repository variable `RACE_REPORT_PR_REVIEWERS`; default is `crowjonah`. Use comma-separated GitHub usernames for more than one reviewer.
 5. Optionally add repository variable `CALENDAR_EVENT_PR_ASSIGNEE`; default is `crowjonah`.
