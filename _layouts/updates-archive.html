@@ -15,7 +15,7 @@ og_image_height=4000
 
   {% include site-header.html current='updates' %}
 
-  <main id="main">
+  <main id="main" tabindex="-1">
     <section class="section pattern-news updates-archive">
       <div class="section-header">
         <div>
@@ -43,16 +43,19 @@ og_image_height=4000
         <a class="text-link" href="{{ '/updates/all/' | relative_url }}">Every update</a>
       </div>
 
+      <p id="search-status" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
+
       <div id="updates-search-panel" class="updates-search-panel" hidden>
         <form class="search-shell" role="search" action="{{ '/updates/' | relative_url }}" method="get">
           <label for="updates-search">Search updates</label>
           <div class="search-control">
             <input id="updates-search" name="q" type="search" autocomplete="off"
-              placeholder="Try Beach to Beacon, Ashby, Back Cove, 2018..." aria-describedby="search-count">
+              placeholder="Try Beach to Beacon, Ashby, Back Cove, 2018..." aria-describedby="search-count"
+              aria-controls="search-results">
             <button class="button button-primary" type="submit">Search</button>
           </div>
         </form>
-        <div class="search-tools" aria-live="polite">
+        <div class="search-tools">
           <p id="search-count">Type at least two characters to search all updates.</p>
           <button class="text-link search-clear" type="button" hidden>Clear search</button>
         </div>
@@ -92,7 +95,7 @@ og_image_height=4000
         {% endif %}
       </div>
 
-      <div id="search-results" class="activity-list search-results" hidden></div>
+      <div id="search-results" class="activity-list search-results" role="region" aria-label="Search results" hidden></div>
     </section>
   </main>
 

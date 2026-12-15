@@ -9,15 +9,21 @@
   const defaultView = document.querySelector(".updates-default-view");
   const resultsRoot = document.querySelector("#search-results");
   const count = document.querySelector("#search-count");
+  const status = document.querySelector("#search-status");
   const clearButton = document.querySelector(".search-clear");
 
-  if (!toggle || !panel || !form || !input || !defaultView || !resultsRoot || !count || !clearButton) {
+  if (!toggle || !panel || !form || !input || !defaultView || !resultsRoot || !count || !status || !clearButton) {
     return;
   }
 
+  const setStatus = (message) => {
+    count.textContent = message;
+    status.textContent = message;
+  };
+
   const state = {
     updates: [],
-    query: "",
+    revision: 0,
     indexLoaded: false,
   };
 
@@ -209,6 +215,10 @@
     resultsRoot.hidden = false;
   };
 
+  const setResultsBusy = (busy) => {
+    resultsRoot.setAttribute("aria-busy", busy ? "true" : "false");
+  };
+
   const loadIndex = async () => {
     if (state.indexLoaded) {
       return;
@@ -225,40 +235,43 @@
   };
 
   const runSearch = async (query, { updateUrl = true, focus = false } = {}) => {
-    state.query = query.trim();
-    input.value = state.query;
-    clearButton.hidden = !state.query;
+    window.clearTimeout(searchTimer);
+    const revision = ++state.revision;
+    query = query.trim();
+    clearButton.hidden = !query;
+    setResultsBusy(false);
 
     if (updateUrl) {
-      setUrlQuery(state.query);
+      setUrlQuery(query);
     }
 
-    if (!state.query) {
-      count.textContent = "Type at least two characters to search all updates.";
+    if (!query) {
+      setStatus("Type at least two characters to search all updates.");
       showDefaultView();
-      if (!focus) {
-        hideSearch();
-      }
+      if (focus) input.focus();
       return;
     }
 
     showSearch({ focus });
 
-    const normalizedQuery = normalize(state.query);
+    const normalizedQuery = normalize(query);
     if (normalizedQuery.length < MIN_QUERY_LENGTH) {
-      count.textContent = "Type at least two characters to search.";
+      setStatus("Type at least two characters to search.");
       showResultsView();
       resultsRoot.innerHTML = "";
       return;
     }
 
-    count.textContent = "Searching...";
+    setResultsBusy(true);
+    setStatus("Searching...");
 
     try {
       await loadIndex();
     } catch (error) {
+      if (revision !== state.revision) return;
+      setResultsBusy(false);
       showResultsView();
-      count.textContent = "Search is temporarily unavailable.";
+      setStatus("Search is temporarily unavailable.");
       resultsRoot.innerHTML = `
         <article class="search-empty">
           <h2>Search index could not load.</h2>
@@ -268,16 +281,18 @@
       return;
     }
 
-    const terms = tokenize(state.query);
+    if (revision !== state.revision) return;
+    const terms = tokenize(query);
     const matches = state.updates
       .map((update) => ({ update, score: scoreUpdate(update, terms, normalizedQuery) }))
       .filter((match) => match.score > 0)
       .sort((a, b) => b.score - a.score || new Date(b.update.date) - new Date(a.update.date));
 
+    setResultsBusy(false);
     showResultsView();
-    count.textContent = matches.length === 1
+    setStatus(matches.length === 1
       ? "1 update found."
-      : `${matches.length} updates found.`;
+      : `${matches.length} updates found.`);
 
     if (!matches.length) {
       resultsRoot.innerHTML = `
@@ -292,25 +307,24 @@
     renderResults(matches, terms);
   };
 
-  const debounce = (callback, delay = 120) => {
-    let timeout;
-    return (...args) => {
-      window.clearTimeout(timeout);
-      timeout = window.setTimeout(() => callback(...args), delay);
-    };
-  };
+  let searchTimer;
 
   toggle.addEventListener("click", () => {
     if (panel.hidden) {
       showSearch();
-    } else if (!state.query) {
+    } else if (!input.value.trim()) {
       hideSearch();
     } else {
       input.focus();
     }
   });
 
-  input.addEventListener("input", debounce(() => runSearch(input.value)));
+  input.addEventListener("input", () => {
+    // Invalidate pending results immediately, even during the debounce delay.
+    state.revision++;
+    window.clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(() => runSearch(input.value), 120);
+  });
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -320,6 +334,7 @@
   clearButton.addEventListener("click", () => {
     input.value = "";
     runSearch("");
+    hideSearch();
     toggle.focus();
   });
 
@@ -327,6 +342,7 @@
   if (params.has("q")) {
     const initialQuery = params.get("q") || "";
     if (initialQuery) {
+      input.value = initialQuery;
       runSearch(initialQuery, { updateUrl: false, focus: false });
     } else {
       showSearch({ focus: false });
