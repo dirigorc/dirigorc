@@ -25,6 +25,9 @@ from pathlib import Path
 from typing import Any
 
 
+DEFAULT_OPENAI_MODEL = "gpt-6.1-terra"
+DEFAULT_OPENAI_FALLBACK_MODEL = "gpt-6.2-sol"
+
 ROOT = Path(__file__).resolve().parents[1]
 PROMPT_PATHS = {
     "race-report": ROOT / ".github/prompts/race-report-to-jekyll-update.md",
@@ -573,6 +576,34 @@ def post_openai(body: dict[str, Any]) -> dict[str, Any]:
     if not api_key:
         raise RuntimeError("OPENAI_API_KEY is required.")
 
+    fallback_model = os.environ.get("OPENAI_FALLBACK_MODEL") or DEFAULT_OPENAI_FALLBACK_MODEL
+    try:
+        return request_openai(body, api_key)
+    except urllib.error.HTTPError as error:
+        detail = error.read().decode("utf-8", errors="replace")
+        if not model_unavailable(error.code, detail) or body["model"] == fallback_model:
+            raise RuntimeError(f"OpenAI API request failed: {error.code}\n{detail}") from error
+
+    print(f"OpenAI model {body['model']} unavailable; retrying with {fallback_model}.", file=sys.stderr)
+    try:
+        return request_openai({**body, "model": fallback_model}, api_key)
+    except urllib.error.HTTPError as error:
+        detail = error.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"OpenAI fallback model {fallback_model} failed: {error.code}\n{detail}") from error
+
+
+def model_unavailable(status: int, detail: str) -> bool:
+    if status not in {400, 404}:
+        return False
+    try:
+        payload = json.loads(detail)
+    except json.JSONDecodeError:
+        return False
+    error = payload.get("error") if isinstance(payload, dict) else None
+    return isinstance(error, dict) and error.get("code") == "model_not_found"
+
+
+def request_openai(body: dict[str, Any], api_key: str) -> dict[str, Any]:
     request = urllib.request.Request(
         "https://api.openai.com/v1/responses",
         data=json.dumps(body).encode("utf-8"),
@@ -582,12 +613,8 @@ def post_openai(body: dict[str, Any]) -> dict[str, Any]:
         },
         method="POST",
     )
-    try:
-        with urllib.request.urlopen(request, timeout=120) as response:
-            raw = response.read().decode("utf-8")
-    except urllib.error.HTTPError as error:
-        detail = error.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"OpenAI API request failed: {error.code}\n{detail}") from error
+    with urllib.request.urlopen(request, timeout=120) as response:
+        raw = response.read().decode("utf-8")
 
     return json.loads(response_output_text(json.loads(raw)))
 
@@ -1736,7 +1763,7 @@ Change only the files below. Apply this instruction and return each full file:
 {stats_screenshot_context(screenshot_notes or [])}
 {chr(10).join(blocks)}
 """
-    result = call_openai(prompt, os.environ.get("OPENAI_MODEL", "gpt-5-mini"))
+    result = call_openai(prompt, os.environ.get("OPENAI_MODEL") or DEFAULT_OPENAI_MODEL)
     files = result.get("files", [])
     if not isinstance(files, list):
         raise ValueError("Model returned invalid files list.")
@@ -1995,7 +2022,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--event-path", default=os.environ.get("GITHUB_EVENT_PATH"))
     parser.add_argument("--payload-file")
-    parser.add_argument("--model", default=os.environ.get("OPENAI_MODEL", "gpt-5-mini"))
+    parser.add_argument("--model", default=os.environ.get("OPENAI_MODEL") or DEFAULT_OPENAI_MODEL)
     parser.add_argument("--mode", choices=sorted(PROMPT_PATHS), default=os.environ.get("CONTENT_MODE", "race-report"))
     args = parser.parse_args()
 

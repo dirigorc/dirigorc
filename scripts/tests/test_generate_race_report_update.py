@@ -1,5 +1,7 @@
 import base64
 import importlib.util
+import io
+import urllib.error
 from pathlib import Path
 import tempfile
 import unittest
@@ -12,6 +14,38 @@ SPEC = importlib.util.spec_from_file_location("generate_race_report_update", MOD
 assert SPEC and SPEC.loader
 GENERATOR = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(GENERATOR)
+
+
+class OpenAIModelFallbackTests(unittest.TestCase):
+    def test_missing_model_retries_same_request_on_fallback(self):
+        error = urllib.error.HTTPError(
+            "https://api.openai.com/v1/responses", 404, "Not Found", {},
+            io.BytesIO(b'{"error":{"code":"model_not_found"}}'),
+        )
+        request = {"model": "retired-model", "input": "recap"}
+        with mock.patch.dict(GENERATOR.os.environ, {
+            "OPENAI_API_KEY": "test-key", "OPENAI_FALLBACK_MODEL": "backup-model",
+        }), mock.patch.object(GENERATOR, "request_openai", side_effect=[error, {"files": []}]) as send:
+            self.assertEqual(GENERATOR.post_openai(request), {"files": []})
+
+        self.assertEqual(send.call_args_list, [
+            mock.call({"model": "retired-model", "input": "recap"}, "test-key"),
+            mock.call({"model": "backup-model", "input": "recap"}, "test-key"),
+        ])
+        self.assertEqual(request["model"], "retired-model")
+
+    def test_unrelated_404_does_not_retry(self):
+        error = urllib.error.HTTPError(
+            "https://api.openai.com/v1/responses", 404, "Not Found", {},
+            io.BytesIO(b'{"error":{"code":"not_found"}}'),
+        )
+        with mock.patch.dict(GENERATOR.os.environ, {
+            "OPENAI_API_KEY": "test-key",
+        }), mock.patch.object(GENERATOR, "request_openai", side_effect=error) as send:
+            with self.assertRaisesRegex(RuntimeError, "OpenAI API request failed: 404"):
+                GENERATOR.post_openai({"model": "primary-model"})
+
+        send.assert_called_once()
 
 
 class VerbatimRecapTests(unittest.TestCase):

@@ -298,7 +298,7 @@ Safety limits:
 GitHub setup:
 
 1. Add repository secret `OPENAI_API_KEY`.
-2. Optionally add repository variable `OPENAI_MODEL`; default is `gpt-5-mini`.
+2. Optionally set `OPENAI_MODEL` (default `gpt-6.1-terra`) and `OPENAI_FALLBACK_MODEL` (default `gpt-6.2-sol`). If OpenAI reports that the primary model is unavailable, the generator retries once with the fallback. If a run fails before opening a PR, its staging branch stays available: fix the failure and rerun the original Actions run without resubmitting the recap.
 3. Optionally add repository variable `RACE_REPORT_PR_ASSIGNEE`; default is `crowjonah`.
 4. Optionally add repository variable `RACE_REPORT_PR_REVIEWERS`; default is `crowjonah`. Use comma-separated GitHub usernames for more than one reviewer.
 5. Optionally add repository variable `CALENDAR_EVENT_PR_ASSIGNEE`; default is `crowjonah`.
