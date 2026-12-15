@@ -55,6 +55,11 @@
         };
 
         lightbox.root.addEventListener("close", () => {
+            // The close event can arrive after another photo has opened.
+            if (lightbox.root.open) {
+                return;
+            }
+
             lightbox.image.removeAttribute("src");
             lightbox.caption.textContent = "";
             document.body.classList.remove("has-lightbox");

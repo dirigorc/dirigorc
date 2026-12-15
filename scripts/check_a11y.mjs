@@ -484,6 +484,27 @@ const main = async () => {
             };
         })()`);
         check("home Space opens the dialog and leaves it open", spaced.open === true && spaced.focusInside === true, JSON.stringify(spaced));
+        // Chrome defers dialog close events in background tabs.
+        await client.send("Target.activateTarget", { targetId });
+        const reopened = await evalValue(`(async () => {
+            const dialog = document.querySelector("dialog.image-lightbox");
+            const photo = document.querySelector('img[role="button"]');
+            const closed = new Promise((resolve, reject) => {
+                const timer = setTimeout(() => reject(new Error("Missing dialog close event")), 3000);
+                dialog.addEventListener("close", () => {
+                    clearTimeout(timer);
+                    resolve();
+                }, { once: true });
+            });
+            dialog.querySelector(".image-lightbox-close").click();
+            photo.click();
+            await closed;
+            return dialog.open && dialog.querySelector("img").src === (photo.currentSrc || photo.src)
+                && dialog.querySelector("p").textContent === (photo.alt || "Expanded image")
+                && document.body.classList.contains("has-lightbox");
+        })()`);
+        check("rapid reopen preserves the photo, dialog name and scroll lock", reopened);
+
         await send("Input.dispatchMouseEvent", { type: "mousePressed", x: 8, y: 8, button: "left", clickCount: 1 });
         await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: 8, y: 8, button: "left", clickCount: 1 });
         await sleep(40);
@@ -531,7 +552,18 @@ const main = async () => {
         });
 
         await goto("/updates/");
-        // Enter keyboard modality after the pointer-driven backdrop test.
+        const heading = await evalValue(`(() => {
+            const rect = document.querySelector("main h1").getBoundingClientRect();
+            return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+        })()`);
+        for (const type of ["mousePressed", "mouseReleased"]) {
+            await send("Input.dispatchMouseEvent", { type, ...heading, button: "left", clickCount: 1 });
+        }
+        const pointerFocus = await evalValue(`document.activeElement.id === "main"
+            && getComputedStyle(document.activeElement).outlineStyle === "none"`);
+        check("clicking the Updates heading does not outline the page", pointerFocus);
+
+        // Return to keyboard modality after the heading click.
         await press("Tab");
         const toggleOutline = await outlineOf(".search-toggle");
         check("updates search toggle has a focus outline", visibleOutline(toggleOutline), JSON.stringify(toggleOutline));
