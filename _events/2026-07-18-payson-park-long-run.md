@@ -16,6 +16,7 @@ skip_dates:
   - 2026-11-21
   - 2026-12-12
   - 2026-12-05
+  - 2026-12-19
 team_note: "Dave Ouellette leads the weekly run. Meet at the Inlet Road Parking Lot for whatever distance fits the day; occasional location changes are announced on Discord, Instagram stories, and club email."
 tags:
   - "Saturday Long Run"
