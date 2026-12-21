@@ -20,129 +20,49 @@ og_image_height=1249
   {% include site-header.html current='calendar' %}
 
   <main id="main" tabindex="-1">
-    {% assign events = site.events | sort: "date" %}
-    {% assign today_seconds = site.time | date: "%s" | plus: 0 %}
-    {% assign upcoming_count = 0 %}
-
     <section class="section pattern-news calendar-section calendar-section-main">
       <div class="calendar-shell">
         <aside class="calendar-sidebar">
           <p class="eyebrow">Dirigo calendar</p>
           <h1>Races, runs, and team dates.</h1>
-          <p>Public race dates, recurring series, and team-relevant events.</p>
+          <p>All times are Eastern. See <a href="/group-runs/">group runs and workouts</a> for meeting spots and pace information.</p>
           <a class="button button-primary button-on-light" href="{{ '/updates/' | relative_url }}">Latest results</a>
         </aside>
 
         <div class="calendar-list">
-          {%- for day_offset in (0..370) -%}
-          {%- assign offset_seconds = day_offset | times: 86400 -%}
-          {%- assign occurrence_date = today_seconds | plus: offset_seconds -%}
-          {%- assign occurrence_key = occurrence_date | date: "%Y%m%d" | plus: 0 -%}
-          {%- assign occurrence_wday = occurrence_date | date: "%w" -%}
-          {%- for event in events -%}
-          {%- assign event_start_key = event.date | date: "%Y%m%d" | plus: 0 -%}
-          {%- assign event_start_wday = event.date | date: "%w" -%}
-          {%- assign event_end_date = event.end_date | default: event.date -%}
-          {%- assign event_end_key = event_end_date | date: "%Y%m%d" | plus: 0 -%}
-          {%- assign render_event = false -%}
-          {%- if event.end_date and event.recurrence -%}
-          {%- if occurrence_key >= event_start_key and occurrence_key <= event_end_key and occurrence_wday == event_start_wday -%}
-          {%- assign render_event = true -%}
-          {%- endif -%}
-          {%- elsif occurrence_key == event_start_key -%}
-          {%- assign render_event = true -%}
-          {%- endif -%}
-          {%- if render_event and event.skip_dates -%}
-          {%- assign occurrence_iso = occurrence_date | date: "%Y-%m-%d" -%}
-          {%- for skip_date in event.skip_dates -%}
-          {%- assign skip_iso = skip_date | date: "%Y-%m-%d" -%}
-          {%- if occurrence_iso == skip_iso -%}
-          {%- assign render_event = false -%}
-          {%- endif -%}
-          {%- endfor -%}
-          {%- endif -%}
-          {%- if render_event -%}
-          {%- assign upcoming_count = upcoming_count | plus: 1 -%}
-          {% include calendar-event-card.html event=event occurrence_date=occurrence_date %}
-          {%- endif -%}
-          {%- endfor -%}
-          {%- endfor -%}
-
-          {% if upcoming_count == 0 %}
-          <article class="search-empty">
-            <h2>No upcoming dates yet.</h2>
-            <p>Add Markdown files to <code>_events/</code> to populate the public calendar.</p>
-          </article>
-          {% endif %}
+          {% for event in site.data.schedule %}
+            {% include calendar-event-card.html event=event occurrence_date=event.day %}
+          {% else %}
+            <p>Check back for new dates or see <a href="/group-runs/">how we train together</a>.</p>
+          {% endfor %}
         </div>
       </div>
     </section>
-
-    {% if upcoming_count > 0 %}
+    {% if site.data.schedule.size > 0 %}
+    {% include canonical-host.html %}
     <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {% for event in site.data.schedule %}
+        {% capture occurrence_url %}{{ canonical_host }}/calendar/#{{ event.day }}-{{ event.title | slugify }}{% endcapture %}
         {
-          "@context": "https://schema.org",
-          "@graph": [
-            {%- assign first_event = true -%}
-            {%- for day_offset in (0..370) -%}
-              {%- assign offset_seconds = day_offset | times: 86400 -%}
-              {%- assign occurrence_date = today_seconds | plus: offset_seconds -%}
-              {%- assign occurrence_key = occurrence_date | date: "%Y%m%d" | plus: 0 -%}
-              {%- assign occurrence_wday = occurrence_date | date: "%w" -%}
-              {%- for event in events -%}
-              {%- assign event_start_key = event.date | date: "%Y%m%d" | plus: 0 -%}
-              {%- assign event_start_wday = event.date | date: "%w" -%}
-              {%- assign event_end_date = event.end_date | default: event.date -%}
-              {%- assign event_end_key = event_end_date | date: "%Y%m%d" | plus: 0 -%}
-              {%- assign render_event = false -%}
-              {%- if event.end_date and event.recurrence -%}
-                {%- if occurrence_key >= event_start_key and occurrence_key <= event_end_key and occurrence_wday == event_start_wday -%}
-                  {%- assign render_event = true -%}
-                {%- endif -%}
-              {%- elsif occurrence_key == event_start_key -%}
-                {%- assign render_event = true -%}
-              {%- endif -%}
-              {%- if render_event and event.skip_dates -%}
-                {%- assign occurrence_iso = occurrence_date | date: "%Y-%m-%d" -%}
-                {%- for skip_date in event.skip_dates -%}
-                  {%- assign skip_iso = skip_date | date: "%Y-%m-%d" -%}
-                  {%- if occurrence_iso == skip_iso -%}
-                    {%- assign render_event = false -%}
-                  {%- endif -%}
-                {%- endfor -%}
-              {%- endif -%}
-              {%- if render_event -%}
-                {%- unless first_event -%},{%- endunless -%}
-                {
-                  "@type": "Event",
-                  "name": {{ event.title | jsonify }},
-                  "description": {{ event.summary | default: event.team_note | strip_html | normalize_whitespace | jsonify }},
-                  "startDate": {{ occurrence_date | date_to_xmlschema | jsonify }},
-                  "endDate": {{ occurrence_date | date_to_xmlschema | jsonify }},
-                  "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
-                  "eventStatus": "https://schema.org/EventScheduled",
-                  "organizer": {
-                    "@type": "SportsOrganization",
-                    "name": "Dirigo",
-                    "url": {{ site.url | append: '/' | jsonify }}
-                  },
-                  "location": {
-                    "@type": "Place",
-                    "name": {{ event.location | default: "Maine" | jsonify }}
-                  },
-                  "url": {{ event.event_url | default: page.url | absolute_url | jsonify }}
-                }
-                {%- assign first_event = false -%}
-              {%- endif -%}
-              {%- endfor -%}
-            {%- endfor -%}
-          ]
-        }
-      </script>
+          "@type": "Event",
+          "@id": {{ occurrence_url | jsonify }},
+          "name": {{ event.title | jsonify }},
+          "description": {{ event.summary | jsonify }},
+          "startDate": {{ event.start_at | jsonify }},
+          {% if event.end_at %}"endDate": {{ event.end_at | jsonify }},{% endif %}
+          {% if event.type == 'Group run' %}"organizer": {"@id": "{{ canonical_host }}/#organization"},{% endif %}
+          {% if event.location %}"location": {"@type":"Place","name":{{ event.location | jsonify }}},{% endif %}
+          "url": {% if event.series_path %}{{ canonical_host | append: event.series_path | jsonify }}{% else %}{{ event.event_url | default: occurrence_url | jsonify }}{% endif %}
+        }{% unless forloop.last %},{% endunless %}
+        {% endfor %}
+      ]
+    }
+    </script>
     {% endif %}
   </main>
-
   {% include site-footer.html %}
 </body>
-
 </html>

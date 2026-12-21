@@ -6,6 +6,7 @@ time: "8:00 AM"
 type: "Group run"
 location: "Inlet Road Parking Lot, Payson Park, Portland, ME"
 summary: "A weekly Saturday morning long run from Payson Park with various distances and paces."
+series_path: /group-runs/saturday-long-run/
 recurrence: "Saturdays"
 skip_dates:
   - 2026-08-01

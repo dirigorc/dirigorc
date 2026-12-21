@@ -3,7 +3,9 @@
 {% assign occurrence_anchor_date = occurrence_date | date: "%Y-%m-%d" %}
 {% capture event_anchor %}{{ occurrence_anchor_date }}-{{ event.title | slugify }}{% endcapture %}
 {% assign event_href = "" %}
-{% if event.event_url %}
+{% if event.series_path %}
+{% assign event_href = event.series_path | relative_url %}
+{% elsif event.event_url %}
 {% assign event_href = event.event_url %}
 {% elsif event.registration_url %}
 {% assign event_href = event.registration_url %}

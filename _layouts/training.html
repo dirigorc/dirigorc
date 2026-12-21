@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+{% include seo-head.html title=page.title description=page.description %}
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  {% include site-header.html current='calendar' %}
+  <main id="main" tabindex="-1">
+    <section class="section section-light pattern-archive">
+      <div class="split">
+        <div>
+          <p class="eyebrow">Dirigo RC · Maine</p>
+          <h1>{{ page.heading }}</h1>
+        </div>
+        <div class="stack">
+          {{ content }}
+          {% if page.series %}
+            {% assign dates = site.data.schedule | where: "series_path", page.url %}
+          {% else %}
+            {% assign dates = site.data.schedule | where: "type", "Group run" %}
+          {% endif %}
+          <h2>Upcoming dates</h2>
+          {% for run in dates limit:4 %}
+          <p><a class="text-link" href="/calendar/#{{ run.day }}-{{ run.title | slugify }}">{{ run.day | date: "%B %-d, %Y" }}{% if run.time %} · {{ run.time }} ET{% endif %}</a><br>{{ run.location }}</p>
+          {% else %}
+          <p>No dates confirmed yet. Check the calendar before heading out.</p>
+          {% endfor %}
+          <p class="activity-links"><a href="/calendar/">Full calendar</a> <a href="/join.html#membership-contact">Ask the club</a></p>
+        </div>
+      </div>
+    </section>
+  </main>
+  {% include site-footer.html %}
+</body>
+</html>

@@ -29,9 +29,11 @@ permalink: /sitemap.xml
     <loc>{{ canonical_host }}/updates/all/</loc>
     <lastmod>{{ content_lastmod }}</lastmod>
   </url>
+  {% for guide in site.pages %}{% if guide.layout == "training" %}
+  <url><loc>{{ canonical_host }}{{ guide.url }}</loc></url>
+  {% endif %}{% endfor %}
   <url>
     <loc>{{ canonical_host }}/calendar/</loc>
-    <lastmod>{{ content_lastmod }}</lastmod>
   </url>
   <url>
     <loc>{{ canonical_host }}/privacy.html</loc>

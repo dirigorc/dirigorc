@@ -6,9 +6,13 @@ build: image-dimensions
 serve: image-dimensions
 	bundle exec jekyll serve --livereload
 
-image-dimensions:
+image-dimensions: schedule
 	ruby scripts/generate_image_dimensions.rb
 
-a11y:
+.PHONY: schedule
+schedule:
+	ruby scripts/calendar.rb
+
+a11y: schedule
 	bundle exec jekyll build
 	node scripts/check_a11y.mjs --no-build
