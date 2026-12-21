@@ -1659,7 +1659,8 @@ body.has-lightbox {
   top: 7rem;
 }
 
-.calendar-sidebar h1 {
+.calendar-sidebar h1,
+.run-heading h1 {
   max-width: 42.5rem;
   margin: 0;
   font-family: var(--font-display);
@@ -1670,6 +1671,126 @@ body.has-lightbox {
   letter-spacing: -0.02em;
   text-transform: uppercase;
   color: #000000;
+}
+
+.run-heading h1 {
+  max-width: none;
+  font-size: clamp(2.25rem, 5.6vw, 4.5rem);
+  overflow-wrap: anywhere;
+}
+
+.run-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(22rem, 1fr);
+  gap: clamp(2rem, 6vw, 5rem);
+  align-items: start;
+  margin-top: clamp(2rem, 4vw, 3.5rem);
+}
+
+.run-guide .run-copy h2 {
+  font-size: clamp(1.35rem, 2.25vw, 1.875rem);
+  line-height: 1.1;
+  margin-bottom: 0.8rem;
+}
+
+.run-copy {
+  font-size: 1.0625rem;
+  line-height: 1.7;
+}
+
+.run-copy p {
+  margin: 0 0 1rem;
+}
+
+.run-copy p + h2 {
+  margin-top: 2rem;
+}
+
+.run-copy a,
+.run-heading a {
+  color: var(--dirigo-blue);
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+}
+
+.run-copy a:hover,
+.run-heading a:hover {
+  color: var(--dirigo-blue-dark);
+}
+
+.run-schedule {
+  border-top: 4px solid var(--dirigo-blue);
+  padding: clamp(1.125rem, 2.25vw, 2rem);
+  background: var(--paper);
+}
+
+.run-guide .run-schedule h2 {
+  font-size: clamp(1.25rem, 2vw, 1.625rem);
+  margin-bottom: 1.25rem;
+}
+
+.run-date {
+  display: grid;
+  grid-template-columns: 4.75rem minmax(0, 1fr);
+  gap: 1rem;
+  padding: 1rem 0;
+  border-block-start: 1px solid var(--line);
+  text-decoration: none;
+}
+
+.run-date .calendar-date {
+  min-height: 5rem;
+}
+
+.run-time,
+.run-location {
+  display: block;
+  font-size: 0.875rem;
+}
+
+.run-time {
+  font-weight: 700;
+  color: var(--dirigo-blue);
+}
+
+.run-title {
+  display: block;
+  margin: 0.25rem 0;
+  font-size: 1.125rem;
+  line-height: 1.3;
+}
+
+.run-date:hover .run-title,
+.run-date:focus-visible .run-title {
+  text-decoration: underline;
+  text-underline-offset: 0.17em;
+}
+
+.run-location {
+  color: var(--muted);
+}
+
+.run-schedule .button-row {
+  margin-top: 0.75rem;
+}
+
+.run-schedule .button:not(.button-primary) {
+  color: var(--dirigo-blue);
+}
+
+.run-schedule .button:not(.button-primary):hover {
+  background: var(--ice);
+}
+
+@media (max-width: 850px) {
+  .run-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .run-schedule {
+    margin-top: 0.5rem;
+  }
 }
 
 .calendar-sidebar h2 {

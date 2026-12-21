@@ -23,6 +23,10 @@ module Calendar
   def occurrences(event, today)
     first = Date.iso8601(event.fetch("date").to_s)
     last = event["recurrence"] && event["end_date"] ? Date.iso8601(event["end_date"].to_s) : first
+    # A one-off meeting spot can replace a skipped date on the weekly series.
+    if event["type"] == "Group run" && Array(event["tags"]).include?("Saturday Long Run") && !event.key?("series_path")
+      event = event.merge("series_path" => "/group-runs/saturday-long-run/")
+    end
     skips = Array(event["skip_dates"]).map(&:to_s)
     first.step([last, today + 370].min, 7).filter_map do |day|
       next if day < today || skips.include?(day.to_s)
