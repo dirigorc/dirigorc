@@ -140,7 +140,7 @@ end_date: 2026-08-26
 recurrence: Wednesdays through August 26
 ```
 
-The homepage, calendar and group runs share a generated schedule. Run `make schedule` after editing events during local preview. The build and daily Pages workflow run it automatically. Use Eastern local times like `8:00 AM` or `8:00-10:00 AM`. Untimed dates stay date-only. Use `series_path` to point recurring entries at their permanent page.
+The homepage, calendar and group runs share a generated schedule. Run `make schedule` after editing events during local preview. The build and daily Pages workflow run it automatically. Use Eastern local times like `8:00 AM` or `8:00-10:00 AM`. Untimed dates stay date-only. Use `series_path` to point recurring entries at their permanent page. For a Saturday location change, skip the date on the regular series and tag the replacement Group run `Saturday Long Run` so it also appears on the Saturday guide. An explicit `series_path` takes precedence.
 
 Useful optional fields:
 
