@@ -140,7 +140,7 @@ end_date: 2026-08-26
 recurrence: Wednesdays through August 26
 ```
 
-The calendar page automatically sorts events by `date`. Passed events move into the recent calendar history section.
+The homepage, calendar and group runs share a generated schedule. Run `make schedule` after editing events during local preview. The build and daily Pages workflow run it automatically. Use Eastern local times like `8:00 AM` or `8:00-10:00 AM`. Untimed dates stay date-only. Use `series_path` to point recurring entries at their permanent page.
 
 Useful optional fields:
 

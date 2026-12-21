@@ -166,7 +166,7 @@ jobs:
           bundler-cache: true
 
       - name: Build site
-        run: bundle exec jekyll build --destination tmp/_site
+        run: ruby scripts/calendar.rb && bundle exec jekyll build --destination tmp/_site
 
       - name: Create pull request
         id: create_pr

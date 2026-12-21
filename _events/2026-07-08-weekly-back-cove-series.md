@@ -6,6 +6,7 @@ time: 6:00 PM
 type: Weekly race
 location: Back Cove Park, Portland, ME
 summary: Wednesday evening 5Ks on the Back Cove Trail, with Dirigo runners showing up throughout the summer.
+series_path: /group-runs/back-cove-5k/
 recurrence: Wednesdays through August 26
 team_note: Low-key, close to Portland, and easy to jump into when Wednesday night lines up.
 registration_url: https://raceroster.com/events/2026/117193/weekly-back-cove-series-2026

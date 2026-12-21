@@ -2,6 +2,7 @@
 __pycache__/
 *.py[cod]
 _site/
+_data/schedule.json
 .jekyll-cache/
 .jekyll-metadata
 tmp/

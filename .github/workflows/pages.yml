@@ -5,6 +5,8 @@ on:
     branches:
       - main
   workflow_dispatch:
+  schedule:
+    - cron: "19 10 * * *" # Refresh after midnight in Maine, before morning runs.
 
 permissions:
   contents: read
@@ -42,6 +44,11 @@ jobs:
 
       - name: Generate image dimensions
         run: ruby scripts/generate_image_dimensions.rb
+
+      - name: Build and test the Maine calendar
+        run: |
+          ruby scripts/tests/calendar_test.rb
+          ruby scripts/calendar.rb
 
       - name: Build with Jekyll
         uses: actions/jekyll-build-pages@v1
