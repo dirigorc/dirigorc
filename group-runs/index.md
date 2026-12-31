@@ -5,9 +5,9 @@ heading: Group runs and workouts
 description: Run with Dirigo in southern Maine. Find Saturday long run meeting points, summer 5Ks and ways to connect for workouts.
 ---
 
-## Saturday long runs
+## [Saturday long runs](/group-runs/saturday-long-run/)
 
-Our usual start is [Payson Park in Portland](/group-runs/saturday-long-run/). We also meet elsewhere in southern Maine, including Freeport and South Portland. Check the schedule for the right parking lot.
+Our usual start is Payson Park in Portland. We also meet elsewhere in southern Maine, including Freeport and South Portland. Check the schedule for the right parking lot.
 
 ## Workouts and races
 
